@@ -1,0 +1,7 @@
+.build/
+DerivedData/
+.swiftpm/
+__pycache__/
+*.pyc
+.last_session
+.DS_Store

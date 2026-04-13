@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import json
+import sys
+import time
+from pathlib import Path
+
+
+def parse_args(argv: list[str]) -> tuple[Path | None, str, bool, str | None]:
+    output_path: Path | None = None
+    prompt = ""
+    is_resume = False
+    resume_session_id: str | None = None
+
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "exec":
+            i += 1
+            continue
+        if arg == "resume":
+            is_resume = True
+            if i + 1 < len(argv) and not argv[i + 1].startswith("-"):
+                resume_session_id = argv[i + 1]
+                i += 2
+                continue
+            i += 1
+            continue
+        if arg == "--last":
+            i += 1
+            continue
+        if arg == "--cd":
+            i += 2
+            continue
+        if arg == "--json":
+            i += 1
+            continue
+        if arg == "-o":
+            output_path = Path(argv[i + 1])
+            i += 2
+            continue
+        if arg == "--model":
+            i += 2
+            continue
+        if arg in ("--full-auto", "--dangerously-bypass-approvals-and-sandbox"):
+            i += 1
+            continue
+        prompt = arg
+        i += 1
+
+    return output_path, prompt, is_resume, resume_session_id
+
+
+def emit(payload: dict) -> None:
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+    time.sleep(0.18)
+
+
+def main() -> int:
+    output_path, prompt, is_resume, resume_session_id = parse_args(sys.argv[1:])
+
+    if output_path is None:
+        print("mock_codex: missing -o <last_message_path>", file=sys.stderr)
+        return 2
+
+    if "infra_error" in prompt.lower():
+        print("failed to connect to websocket")
+        return 1
+
+    emit({
+        "type": "thread.started",
+        "thread_id": resume_session_id or ("mock-thread-resume" if is_resume else "mock-thread-new"),
+    })
+
+    emit({
+        "type": "item.started",
+        "item": {
+            "type": "command_execution",
+            "command": "pytest -q",
+        },
+    })
+
+    emit({
+        "type": "item.completed",
+        "item": {
+            "type": "command_execution",
+            "aggregated_output": "2 passed, 0 failed" if "done" in prompt.lower() else "1 failed, 12 passed",
+            "exit_code": 0 if "done" in prompt.lower() else 1,
+        },
+    })
+
+    emit({
+        "type": "item.completed",
+        "item": {
+            "type": "thought",
+            "text": "Mock runner 正在模拟 codex exec 的事件流。",
+        },
+    })
+
+    if "question" in prompt.lower():
+        last_message = "我已经定位问题。你想让我优先修测试还是先清理日志？"
+    elif "done" in prompt.lower():
+        last_message = "TASK_DONE: 所有 mock 校验已完成。"
+    elif is_resume:
+        last_message = "我继续推进 mock 会话，下一步会改动代码并再次验证。"
+    else:
+        last_message = "我先检查失败项，再继续修复并验证。"
+
+    emit({
+        "type": "item.completed",
+        "item": {
+            "type": "agent_message",
+            "text": last_message,
+        },
+    })
+
+    output_path.write_text(last_message, encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

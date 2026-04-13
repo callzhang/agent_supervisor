@@ -1,0 +1,41 @@
+name: Mock Codex Quality
+
+on:
+  push:
+    paths:
+      - ".github/workflows/mock-codex-quality.yml"
+      - "scripts/mock_codex"
+      - "scripts/check_mock_codex_coverage.py"
+      - "scripts/dev_check_codex_supervisor_mac.sh"
+      - "scripts/build_codex_supervisor_mac.sh"
+      - "tests/test_*.py"
+  pull_request:
+    paths:
+      - ".github/workflows/mock-codex-quality.yml"
+      - "scripts/mock_codex"
+      - "scripts/check_mock_codex_coverage.py"
+      - "scripts/dev_check_codex_supervisor_mac.sh"
+      - "scripts/build_codex_supervisor_mac.sh"
+      - "tests/test_*.py"
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Python test suite
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+
+      - name: Enforce mock_codex coverage
+        run: python3 scripts/check_mock_codex_coverage.py
+
+      - name: Run macOS supervisor dev check on Linux host
+        run: scripts/dev_check_codex_supervisor_mac.sh
