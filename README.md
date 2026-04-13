@@ -9,6 +9,13 @@ Open-source supervisor tooling for `codex exec`.
 - `Sources/AgentSupervisorMac/`
   - SwiftUI macOS app for session configuration, event timelines, and decision inspection
 
+## Status
+
+- Terminal supervisor is usable now
+- Mock-based local quality gates are in place
+- SwiftUI macOS app source is included and organized as a standalone Swift package
+- Real app build validation still requires a macOS host with Xcode or the Swift toolchain
+
 ## Features
 
 - Resume-aware supervisor loop for long-running Codex sessions
@@ -70,6 +77,14 @@ It supports:
 
 - The SwiftUI app builds only on macOS with Xcode or the Swift toolchain.
 - The Linux-host quality path is still validated through the shell and Python test suite.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Code of Conduct
+
+See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## License
 
